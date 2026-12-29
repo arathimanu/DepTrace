@@ -40,3 +40,31 @@ export const getDependencyImpact = async (resolutionId) => {
     );
     return response.data;
 };
+
+export const searchEcosystemPackages = async (query, limit = 25) => {
+    const response = await api.get("/ecosystem/packages/search", {
+        params: { q: query, limit },
+    });
+    return response.data.packages;
+};
+
+export const getEcosystemDependants = async (packageName) => {
+    const response = await api.get(
+        `/ecosystem/packages/${encodeURIComponent(packageName)}/dependants`
+    );
+    return response.data;
+};
+
+export const getEcosystemNetwork = async (packageName) => {
+    const response = await api.get(
+        `/ecosystem/packages/${encodeURIComponent(packageName)}/network`
+    );
+    return response.data;
+};
+
+export const getMostDependedOnPackages = async (limit = 20) => {
+    const response = await api.get("/ecosystem/packages/popular", {
+        params: { limit },
+    });
+    return response.data.packages;
+};

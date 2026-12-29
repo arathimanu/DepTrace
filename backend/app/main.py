@@ -1,9 +1,11 @@
 
 import tempfile
+import logging
 from pathlib import Path
 
 from app.services.graph_service import get_dependency_impact, get_scan, get_scan_history
 from fastapi import FastAPI, UploadFile, File, HTTPException
+from fastapi import Query
 from fastapi.middleware.cors import CORSMiddleware
 from packaging.requirements import Requirement, InvalidRequirement
 
@@ -11,12 +13,20 @@ from app.services.dependency_resolver import resolve_dependencies
 from app.services.graph_service import save_scan
 from app.services.vulnerability_scanner import scan_resolution
 from app.services.graph_service import get_resolution_graph
+from app.services.ecosystem_service import (
+    get_dependency_network,
+    get_most_depended_on,
+    get_reverse_dependants,
+    search_packages,
+)
 
 app = FastAPI(
     title="DepTrace API",
     description="Graph-Based Python Dependency Vulnerability Analyzer",
     version="1.0.0"
 )
+
+logger = logging.getLogger(__name__)
 
 app.add_middleware(
     CORSMiddleware,
@@ -64,6 +74,73 @@ def home():
 @app.get("/health")
 def health():
     return {"status": "running"}
+
+
+@app.get("/ecosystem/packages/search")
+def ecosystem_package_search(
+    q: str = "",
+    limit: int = Query(default=25, ge=1, le=50),
+):
+    try:
+        return {"packages": search_packages(q, limit=limit)}
+    except ValueError as error:
+        raise HTTPException(status_code=400, detail=str(error))
+    except Exception as error:
+        logger.exception("Ecosystem package search failed")
+        raise HTTPException(status_code=500, detail="Unable to search packages.")
+
+
+@app.get("/ecosystem/packages/popular")
+def ecosystem_most_depended_on(
+    limit: int = Query(default=20, ge=1, le=100),
+):
+    try:
+        return {"packages": get_most_depended_on(limit=limit)}
+    except Exception as error:
+        logger.exception("Ecosystem popular packages request failed")
+        raise HTTPException(
+            status_code=500,
+            detail="Unable to retrieve popular packages.",
+        )
+
+
+@app.get("/ecosystem/packages/{package_name}/dependants")
+def ecosystem_reverse_dependants(
+    package_name: str,
+    max_depth: int = Query(default=5, ge=1, le=5),
+):
+    try:
+        return get_reverse_dependants(package_name, max_depth=max_depth)
+    except ValueError as error:
+        raise HTTPException(status_code=404, detail=str(error))
+    except Exception as error:
+        logger.exception("Ecosystem reverse dependency request failed")
+        raise HTTPException(
+            status_code=500,
+            detail="Unable to analyze package dependants.",
+        )
+
+
+@app.get("/ecosystem/packages/{package_name}/network")
+def ecosystem_dependency_network(
+    package_name: str,
+    max_depth: int = Query(default=2, ge=1, le=3),
+    max_nodes: int = Query(default=150, ge=10, le=250),
+):
+    try:
+        return get_dependency_network(
+            package_name,
+            max_depth=max_depth,
+            max_nodes=max_nodes,
+        )
+    except ValueError as error:
+        raise HTTPException(status_code=404, detail=str(error))
+    except Exception as error:
+        logger.exception("Ecosystem network request failed")
+        raise HTTPException(
+            status_code=500,
+            detail="Unable to retrieve the package network.",
+        )
 
 
 @app.get("/scans")

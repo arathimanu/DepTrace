@@ -3,6 +3,7 @@ import Sidebar from "./components/Sidebar";
 import Navbar from "./components/Navbar";
 import Dashboard from "./pages/Dashboard";
 import ScanResults from "./pages/ScanResults";
+import EcosystemExplorer from "./pages/EcosystemExplorer";
 import "./App.css";
 
 function App() {
@@ -19,6 +20,7 @@ function App() {
               <Route path="/" element={<Dashboard />} />
               <Route path="/results/:resolutionId" element={<ScanResults />} />
               <Route path="/results" element={<Navigate to="/" replace />} />
+              <Route path="/ecosystem" element={<EcosystemExplorer />} />
             </Routes>
           </main>
         </div>

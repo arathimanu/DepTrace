@@ -607,6 +607,126 @@
   background: #1e3558;
 }
 
+.ecosystem-search-section {
+  overflow: visible;
+}
+
+.ecosystem-search-wrap {
+  position: relative;
+  max-width: 700px;
+}
+
+.ecosystem-search-input {
+  width: 100%;
+  background: #0d1726;
+  color: #f1f5f9;
+  border: 1px solid #405878;
+  border-radius: 8px;
+  padding: 13px 15px;
+  outline: none;
+}
+
+.ecosystem-search-input:focus {
+  border-color: #60a5fa;
+  box-shadow: 0 0 0 3px #2563eb33;
+}
+
+.package-suggestions {
+  position: absolute;
+  z-index: 5;
+  top: calc(100% + 5px);
+  left: 0;
+  right: 0;
+  max-height: 280px;
+  overflow-y: auto;
+  background: #0d1726;
+  border: 1px solid #34445d;
+  border-radius: 8px;
+  box-shadow: 0 12px 25px #0006;
+}
+
+.package-suggestion {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  gap: 15px;
+  padding: 11px 14px;
+  color: #e5e7eb;
+  text-align: left;
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid #263750;
+  cursor: pointer;
+}
+
+.package-suggestion:hover {
+  background: #1e3558;
+}
+
+.package-suggestion small {
+  color: #8290a7;
+}
+
+.ecosystem-note,
+.network-inspector p,
+.network-limit-note {
+  color: #91a0b5;
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+.ecosystem-note {
+  margin: 16px 0 0;
+  max-width: 850px;
+}
+
+.ecosystem-stats-grid {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin-bottom: 20px;
+}
+
+.ecosystem-network-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 230px;
+  gap: 15px;
+}
+
+.ecosystem-graph-canvas {
+  height: 520px;
+}
+
+.network-inspector {
+  background: #0d1726;
+  border: 1px solid #263750;
+  border-radius: 10px;
+  padding: 16px;
+  overflow-wrap: anywhere;
+}
+
+.network-inspector h3 {
+  font-size: 13px;
+  margin: 0 0 14px;
+}
+
+.network-inspector strong {
+  color: #bfdbfe;
+  font-size: 12px;
+}
+
+.explorer-selected-dot {
+  background: #1d4ed8;
+}
+
+@media (max-width: 900px) {
+  .ecosystem-network-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .ecosystem-stats-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
 @media (max-width: 1050px) {
   .stats-grid {
     grid-template-columns: repeat(2, 1fr);
@@ -652,7 +772,8 @@
 
   .stats-grid,
   .info-section,
-  .impact-summary {
+  .impact-summary,
+  .ecosystem-stats-grid {
     grid-template-columns: 1fr;
   }
 

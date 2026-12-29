@@ -18,6 +18,10 @@ function Sidebar() {
                     <span>▦</span> Dashboard
                 </NavLink>
 
+                <NavLink to="/ecosystem" className="nav-link">
+                    <span>◎</span> Ecosystem Explorer
+                </NavLink>
+
                 <NavLink to="/results" className="nav-link">
                     <span>◈</span> Scan Results
                 </NavLink>
