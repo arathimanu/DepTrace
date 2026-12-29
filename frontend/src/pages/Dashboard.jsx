@@ -1,7 +1,36 @@
+import { useEffect, useState } from "react";
+import { Link } from "react-router-dom";
 import StatCard from "../components/StatCard";
 import UploadBox from "../components/UploadBox";
+import { getScanHistory } from "../services/api";
 
 function Dashboard() {
+    const [scans, setScans] = useState([]);
+    const [historyLoading, setHistoryLoading] = useState(true);
+    const [historyError, setHistoryError] = useState("");
+
+    useEffect(() => {
+        let cancelled = false;
+
+        getScanHistory()
+            .then((data) => {
+                if (!cancelled) setScans(data);
+            })
+            .catch((error) => {
+                if (!cancelled) {
+                    setHistoryError(
+                        error.response?.data?.detail ||
+                        "Unable to load previous scans."
+                    );
+                }
+            })
+            .finally(() => {
+                if (!cancelled) setHistoryLoading(false);
+            });
+
+        return () => { cancelled = true; };
+    }, []);
+
     return (
         <div className="dashboard">
             <div className="page-heading">
@@ -60,6 +89,58 @@ function Dashboard() {
                 </div>
 
                 <UploadBox />
+            </section>
+
+            <section className="results-section">
+                <div className="section-heading">
+                    <div>
+                        <h2>Scan History</h2>
+                        <p>Revisit a previous dependency and vulnerability scan.</p>
+                    </div>
+                </div>
+
+                {historyLoading ? (
+                    <p className="loading-text">Loading scan history...</p>
+                ) : historyError ? (
+                    <p className="error-message">{historyError}</p>
+                ) : scans.length === 0 ? (
+                    <p className="empty-message">No previous scans yet. Upload a requirements file to get started.</p>
+                ) : (
+                    <div className="table-wrapper">
+                        <table className="results-table">
+                            <thead>
+                                <tr>
+                                    <th>Project</th>
+                                    <th>Scan Date</th>
+                                    <th>Packages</th>
+                                    <th>Vulnerabilities</th>
+                                    <th>Status</th>
+                                    <th>Action</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {scans.map((scan) => (
+                                    <tr key={scan.resolution_id}>
+                                        <td className="package-name">{scan.project_name}</td>
+                                        <td>{scan.scan_date ? new Date(scan.scan_date).toLocaleString() : "Unknown"}</td>
+                                        <td>{scan.package_count}</td>
+                                        <td>{scan.vulnerability_matches}</td>
+                                        <td>
+                                            <span className={scan.scan_status === "Completed" ? "clear-badge" : "vulnerable-badge"}>
+                                                {scan.scan_status}
+                                            </span>
+                                        </td>
+                                        <td>
+                                            <Link to={`/results/${scan.resolution_id}`} className="history-view-button">
+                                                View Results
+                                            </Link>
+                                        </td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </div>
+                )}
             </section>
 
             <section className="info-section">

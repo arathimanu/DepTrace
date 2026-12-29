@@ -14,6 +14,16 @@ export const scanProject = async (file) => {
     return response.data;
 };
 
+export const getScanHistory = async () => {
+    const response = await api.get("/scans");
+    return response.data;
+};
+
+export const getScan = async (resolutionId) => {
+    const response = await api.get(`/scans/${resolutionId}`);
+    return response.data;
+};
+
 export const getResolutionGraph = async (resolutionId) => {
     const response = await api.get(
         `/resolutions/${resolutionId}/graph`

@@ -21,7 +21,7 @@ function UploadBox() {
         try {
             const result = await scanProject(file);
 
-            navigate("/results", {
+            navigate(`/results/${result.resolution_id}`, {
                 state: { scan: result },
             });
         } catch (err) {

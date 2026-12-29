@@ -1,13 +1,47 @@
-import { useLocation, Link } from "react-router-dom";
+import { useLocation, Link, useParams } from "react-router-dom";
 import DependencyGraph from "../components/DependencyGraph";
 import { useEffect, useState } from "react";
-import { getDependencyImpact } from "../services/api";
+import { getDependencyImpact, getScan } from "../services/api";
 function ScanResults() {
     const location = useLocation();
-    const scan = location.state?.scan;
+    const { resolutionId } = useParams();
+    const navigationScan = location.state?.scan?.resolution_id === resolutionId
+        ? location.state.scan
+        : null;
+    const [scanRequest, setScanRequest] = useState(null);
+    const scan = navigationScan || (
+        scanRequest?.resolutionId === resolutionId ? scanRequest.data : null
+    );
+    const scanLoading = !scan && scanRequest?.resolutionId !== resolutionId;
+    const scanError = scanRequest?.resolutionId === resolutionId
+        ? scanRequest.error
+        : "";
     const [impactData, setImpactData] = useState(null);
     const [impactLoading, setImpactLoading] = useState(true);
     const [impactError, setImpactError] = useState("");
+
+    useEffect(() => {
+        let cancelled = false;
+        if (navigationScan) return () => { cancelled = true; };
+        getScan(resolutionId)
+            .then((data) => {
+                if (!cancelled) {
+                    setScanRequest({ resolutionId, data, error: "" });
+                }
+            })
+            .catch((error) => {
+                if (!cancelled) {
+                    setScanRequest({
+                        resolutionId,
+                        data: null,
+                        error: error.response?.data?.detail ||
+                            "Unable to retrieve this scan.",
+                    });
+                }
+            });
+
+        return () => { cancelled = true; };
+    }, [resolutionId, navigationScan]);
 
     useEffect(() => {
         let cancelled = false;
@@ -43,11 +77,15 @@ function ScanResults() {
         };
     }, [scan?.resolution_id]);
 
-    if (!scan) {
+    if (scanLoading) {
+        return <p className="loading-text">Loading scan results...</p>;
+    }
+
+    if (scanError || !scan) {
         return (
             <div className="empty-results">
-                <h2>No scan results available</h2>
-                <p>Upload a requirements file to start a scan.</p>
+                <h2>Scan results unavailable</h2>
+                <p>{scanError || "No scan results were found for this URL."}</p>
                 <Link to="/" className="back-button">
                     Go to Dashboard
                 </Link>
@@ -66,6 +104,10 @@ function ScanResults() {
         (total, pkg) => total + pkg.vulnerability_count,
         0
     );
+    const failedPackages = vulnerabilityData.packages_failed || [];
+    const hasIncompleteScan = failedPackages.length > 0 ||
+        packages.some((pkg) => pkg.osv_query_status &&
+            pkg.osv_query_status !== "completed");
 
     return (
         <div className="results-page">
@@ -83,13 +125,14 @@ function ScanResults() {
                 </Link>
             </div>
 
-            <div className="success-banner">
-                <span>✓</span>
+            <div className={`success-banner ${hasIncompleteScan ? "scan-warning-banner" : ""}`}>
+                <span>{hasIncompleteScan ? "!" : "✓"}</span>
                 <div>
-                    <strong>Scan completed successfully</strong>
+                    <strong>{hasIncompleteScan ? "Scan completed with incomplete OSV checks" : "Scan completed successfully"}</strong>
                     <p>
-                        All {vulnerabilityData.packages_scanned} package queries
-                        completed without errors.
+                        {hasIncompleteScan
+                            ? `${failedPackages.length} package queries failed or have no recorded status. Missing results are not treated as safe.`
+                            : `All ${vulnerabilityData.packages_scanned} package queries completed without errors.`}
                     </p>
                 </div>
             </div>
@@ -244,7 +287,9 @@ function ScanResults() {
 
                 {vulnerablePackages.length === 0 ? (
                     <p className="empty-message">
-                        No known OSV vulnerability matches were found.
+                        {hasIncompleteScan
+                            ? "No matches are recorded for the completed queries. Incomplete OSV checks are not treated as safe."
+                            : "No known OSV vulnerability matches were found."}
                     </p>
                 ) : (
                     <div className="table-wrapper">
@@ -307,6 +352,10 @@ function ScanResults() {
                                             <span className="vulnerable-badge">
                                                 Vulnerable
                                             </span>
+                                        ) : pkg.osv_query_status === "failed" ? (
+                                            <span className="vulnerable-badge">Scan failed</span>
+                                        ) : pkg.osv_query_status !== "completed" ? (
+                                            <span className="vulnerable-badge">Not recorded</span>
                                         ) : (
                                             <span className="clear-badge">
                                                 No known match

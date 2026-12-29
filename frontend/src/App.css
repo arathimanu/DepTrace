@@ -403,6 +403,20 @@
   font-size: 22px;
 }
 
+.scan-warning-banner {
+  background: #3b2b16;
+  border-color: #79551f;
+}
+
+.scan-warning-banner>span,
+.scan-warning-banner strong {
+  color: #fcd34d;
+}
+
+.scan-warning-banner p {
+  color: #e7c98b;
+}
+
 .success-banner strong {
   font-size: 13px;
   color: #bbf7d0;
@@ -577,6 +591,19 @@
 }
 
 .back-button:hover {
+  background: #1e3558;
+}
+
+.history-view-button {
+  color: #93c5fd;
+  text-decoration: none;
+  border: 1px solid #34445d;
+  border-radius: 7px;
+  padding: 7px 10px;
+  white-space: nowrap;
+}
+
+.history-view-button:hover {
   background: #1e3558;
 }
 

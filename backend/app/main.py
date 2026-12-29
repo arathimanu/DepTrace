@@ -2,7 +2,7 @@
 import tempfile
 from pathlib import Path
 
-from app.services.graph_service import get_dependency_impact
+from app.services.graph_service import get_dependency_impact, get_scan, get_scan_history
 from fastapi import FastAPI, UploadFile, File, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from packaging.requirements import Requirement, InvalidRequirement
@@ -64,6 +64,32 @@ def home():
 @app.get("/health")
 def health():
     return {"status": "running"}
+
+
+@app.get("/scans")
+def list_scans():
+    try:
+        return get_scan_history()
+    except Exception as error:
+        print("Scan history error:", str(error))
+        raise HTTPException(
+            status_code=500,
+            detail="Unable to retrieve scan history."
+        )
+
+
+@app.get("/scans/{resolution_id}")
+def retrieve_scan(resolution_id: str):
+    try:
+        return get_scan(resolution_id)
+    except ValueError as error:
+        raise HTTPException(status_code=404, detail=str(error))
+    except Exception as error:
+        print("Scan retrieval error:", str(error))
+        raise HTTPException(
+            status_code=500,
+            detail="Unable to retrieve scan results."
+        )
 
 @app.get("/resolutions/{resolution_id}/graph")
 def get_dependency_graph(resolution_id: str):

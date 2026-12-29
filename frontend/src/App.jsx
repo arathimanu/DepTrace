@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import Sidebar from "./components/Sidebar";
 import Navbar from "./components/Navbar";
 import Dashboard from "./pages/Dashboard";
@@ -17,7 +17,8 @@ function App() {
           <main className="page-content">
             <Routes>
               <Route path="/" element={<Dashboard />} />
-              <Route path="/results" element={<ScanResults />} />
+              <Route path="/results/:resolutionId" element={<ScanResults />} />
+              <Route path="/results" element={<Navigate to="/" replace />} />
             </Routes>
           </main>
         </div>
