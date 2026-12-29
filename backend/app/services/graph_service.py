@@ -232,7 +232,7 @@ def get_scan_history():
                    vulnerable_packages,
                    count(DISTINCT d) AS dependency_relationships,
                    statuses
-            ORDER BY r.created_at DESC
+            ORDER BY scan_date DESC
         """)
 
         scans = []
@@ -269,8 +269,13 @@ def get_scan(resolution_id):
                    collect(DISTINCT CASE WHEN v IS NULL THEN null ELSE {
                        id: v.id,
                        summary: v.summary,
+                       details: v.details,
                        aliases: v.aliases,
-                       severity_vectors: v.severity_vectors
+                       severity_vectors: v.severity_vectors,
+                       published: v.published,
+                       modified: v.modified,
+                       affected_ranges: v.affected_ranges,
+                       references: v.references
                    } END) AS vulnerabilities
             ORDER BY pv.name
         """, id=resolution_id)

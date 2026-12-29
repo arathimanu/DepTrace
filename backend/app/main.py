@@ -147,8 +147,8 @@ def ecosystem_dependency_network(
 def list_scans():
     try:
         return get_scan_history()
-    except Exception as error:
-        print("Scan history error:", str(error))
+    except Exception:
+        logger.exception("Scan history retrieval failed")
         raise HTTPException(
             status_code=500,
             detail="Unable to retrieve scan history."
