@@ -48,6 +48,9 @@ function DependencyGraph({ resolutionId, vulnerablePackages = [] }) {
     useEffect(() => {
         if (!graphData || !containerRef.current) return;
 
+        const theme = getComputedStyle(containerRef.current);
+        const color = (token) => theme.getPropertyValue(token).trim();
+
         const vulnerableNames = new Set(
             vulnerablePackages
                 .filter((pkg) => pkg.vulnerability_count > 0)
@@ -87,29 +90,29 @@ function DependencyGraph({ resolutionId, vulnerablePackages = [] }) {
                         "text-max-width": "120px",
                         "text-valign": "center",
                         "text-halign": "center",
-                        "font-size": "11px",
-                        "font-weight": "bold",
-                        "color": "#ffffff",
-                        "background-color": "#2563eb",
+                        "font-size": "13px",
+                        "font-weight": 500,
+                        "color": color("--ink"),
+                        "background-color": color("--surface"),
                         "width": 125,
                         "height": 65,
                         "border-width": 2,
-                        "border-color": "#60a5fa",
-                        "shape": "round-rectangle"
+                        "border-color": color("--line-dark"),
+                        "shape": "rectangle"
                     }
                 },
                 {
                     selector: 'node[direct = true]',
                     style: {
-                        "background-color": "#1d4ed8",
-                        "border-color": "#93c5fd"
+                        "background-color": color("--sage"),
+                        "border-color": color("--sage-dark")
                     }
                 },
                 {
                     selector: 'node[vulnerable = true]',
                     style: {
-                        "background-color": "#991b1b",
-                        "border-color": "#fb7185",
+                        "background-color": color("--critical-bg"),
+                        "border-color": color("--critical"),
                         "border-width": 4
                     }
                 },
@@ -117,8 +120,8 @@ function DependencyGraph({ resolutionId, vulnerablePackages = [] }) {
                     selector: "edge",
                     style: {
                         "width": 2,
-                        "line-color": "#64748b",
-                        "target-arrow-color": "#94a3b8",
+                        "line-color": color("--graph-edge"),
+                        "target-arrow-color": color("--graph-edge"),
                         "target-arrow-shape": "triangle",
                         "curve-style": "bezier",
                         "arrow-scale": 1.2
@@ -127,9 +130,16 @@ function DependencyGraph({ resolutionId, vulnerablePackages = [] }) {
                 {
                     selector: "edge:selected",
                     style: {
-                        "line-color": "#60a5fa",
-                        "target-arrow-color": "#60a5fa",
+                        "line-color": color("--tan-dark"),
+                        "target-arrow-color": color("--tan-dark"),
                         "width": 4
+                    }
+                },
+                {
+                    selector: "node:selected",
+                    style: {
+                        "border-color": color("--tan-dark"),
+                        "border-width": 4
                     }
                 }
             ],
@@ -139,7 +149,7 @@ function DependencyGraph({ resolutionId, vulnerablePackages = [] }) {
                 directed: true,
                 padding: 50,
                 spacingFactor: 1.4,
-                animate: true
+                animate: false
             },
 
             minZoom: 0.3,

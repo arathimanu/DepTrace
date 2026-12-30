@@ -9,6 +9,9 @@ function EcosystemGraph({ graphData }) {
     useEffect(() => {
         if (!graphData || !containerRef.current) return undefined;
 
+        const theme = getComputedStyle(containerRef.current);
+        const color = (token) => theme.getPropertyValue(token).trim();
+
         const cy = cytoscape({
             container: containerRef.current,
             elements: [
@@ -35,43 +38,43 @@ function EcosystemGraph({ graphData }) {
                         "text-max-width": "125px",
                         "text-valign": "center",
                         "text-halign": "center",
-                        "font-size": "10px",
-                        "font-weight": "bold",
-                        color: "#ffffff",
-                        "background-color": "#475569",
+                        "font-size": "13px",
+                        "font-weight": 500,
+                        color: color("--ink"),
+                        "background-color": color("--surface"),
                         width: 120,
                         height: 58,
                         "border-width": 2,
-                        "border-color": "#94a3b8",
-                        shape: "round-rectangle",
+                        "border-color": color("--line-dark"),
+                        shape: "rectangle",
                     },
                 },
                 {
                     selector: "node[depth = 0]",
                     style: {
-                        "background-color": "#1d4ed8",
-                        "border-color": "#60a5fa",
+                        "background-color": color("--tan"),
+                        "border-color": color("--tan-dark"),
                         "border-width": 4,
                     },
                 },
                 {
                     selector: "node[depth = 1]",
-                    style: { "background-color": "#2563eb", "border-color": "#93c5fd" },
+                    style: { "background-color": color("--sage"), "border-color": color("--sage-dark") },
                 },
                 {
                     selector: "node[depth > 1]",
-                    style: { "background-color": "#475569", "border-color": "#94a3b8" },
+                    style: { "background-color": color("--paper-deep"), "border-color": color("--line-dark") },
                 },
                 {
                     selector: "node:selected",
-                    style: { "border-color": "#fbbf24", "border-width": 5 },
+                    style: { "border-color": color("--tan-dark"), "border-width": 4 },
                 },
                 {
                     selector: "edge",
                     style: {
                         width: 2,
-                        "line-color": "#64748b",
-                        "target-arrow-color": "#94a3b8",
+                        "line-color": color("--graph-edge"),
+                        "target-arrow-color": color("--graph-edge"),
                         "target-arrow-shape": "triangle",
                         "curve-style": "bezier",
                         "arrow-scale": 1.1,
@@ -81,8 +84,8 @@ function EcosystemGraph({ graphData }) {
                     selector: "edge:selected",
                     style: {
                         width: 4,
-                        "line-color": "#60a5fa",
-                        "target-arrow-color": "#60a5fa",
+                        "line-color": color("--tan-dark"),
+                        "target-arrow-color": color("--tan-dark"),
                     },
                 },
             ],

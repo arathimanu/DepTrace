@@ -19,6 +19,16 @@ export const getScanHistory = async () => {
     return response.data;
 };
 
+export const getDashboardSummary = async () => {
+    const response = await api.get("/dashboard/summary");
+    return response.data;
+};
+
+export const getSystemHealth = async () => {
+    const response = await api.get("/health");
+    return response.data;
+};
+
 export const getScan = async (resolutionId) => {
     const response = await api.get(`/scans/${resolutionId}`);
     return response.data;

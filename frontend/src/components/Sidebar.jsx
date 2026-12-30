@@ -12,24 +12,23 @@ function Sidebar() {
             </div>
 
             <div className="sidebar-section">
-                <p className="sidebar-label">WORKSPACE</p>
+                <p className="sidebar-label">ANALYSIS</p>
 
                 <NavLink to="/" className="nav-link">
-                    <span>▦</span> Dashboard
+                    <span>01</span> Dashboard
                 </NavLink>
 
                 <NavLink to="/ecosystem" className="nav-link">
-                    <span>◎</span> Ecosystem Explorer
+                    <span>02</span> Ecosystem Explorer
                 </NavLink>
 
                 <NavLink to="/results" className="nav-link">
-                    <span>◈</span> Scan Results
+                    <span>03</span> Scan Results
                 </NavLink>
             </div>
 
             <div className="sidebar-bottom">
-                <div className="status-indicator"></div>
-                Backend connected
+                PYPI · OSV · NEO4J
             </div>
         </aside>
     );
