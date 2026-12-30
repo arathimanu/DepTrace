@@ -1,33 +1,19 @@
-import os
-from dotenv import load_dotenv
-from neo4j import GraphDatabase
+"""Manual, read-only Neo4j connectivity smoke check."""
 
-load_dotenv()
+def main():
+    from app.database.neo4j import driver
 
-URI = os.getenv("NEO4J_URI")
-USERNAME = os.getenv("NEO4J_USERNAME")
-PASSWORD = os.getenv("NEO4J_PASSWORD")
+    try:
+        driver.verify_connectivity()
+        with driver.session() as session:
+            package_count = session.run(
+                "MATCH (p:Package) RETURN count(p) AS count"
+            ).single()["count"]
+        print("Connected to Neo4j successfully.")
+        print("Package nodes:", package_count)
+    finally:
+        driver.close()
 
-driver = GraphDatabase.driver(
-    URI,
-    auth=(USERNAME, PASSWORD)
-)
 
-try:
-    driver.verify_connectivity()
-    print("Connected to Neo4j successfully!")
-
-    with driver.session() as session:
-        result = session.run("""
-            MATCH (p:Package {name: "python-test-package"})
-            DELETE p
-            RETURN count(p) AS deleted
-        """)
-
-        record = result.single()
-
-        print("Temporary nodes deleted:", record["deleted"])
-
-finally:
-    driver.close()
-    print("Database connection closed.")
+if __name__ == "__main__":
+    main()

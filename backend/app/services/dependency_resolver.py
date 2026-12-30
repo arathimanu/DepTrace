@@ -1,14 +1,27 @@
 
 import json
-import os
+import logging
 import subprocess
 import sys
 import tempfile
+from json import JSONDecodeError
 
 from pathlib import Path
 from packaging.requirements import Requirement
 from packaging.utils import canonicalize_name
 from packaging.version import Version
+
+
+logger = logging.getLogger(__name__)
+RESOLUTION_TIMEOUT_SECONDS = 300
+
+
+class DependencyResolutionError(RuntimeError):
+    """A safe, user-facing failure while asking pip to resolve requirements."""
+
+
+class DependencyResolutionTimeout(TimeoutError):
+    """pip exceeded the configured resolver time limit."""
 
 
 def resolve_dependencies(requirements_file):
@@ -37,30 +50,52 @@ def resolve_dependencies(requirements_file):
             "--no-input"
         ]
 
-        print("Resolving dependencies using pip...")
-
-        result = subprocess.run(
-            command,
-            capture_output=True,
-            text=True,
-            timeout=300
-        )
+        logger.info("Resolving dependency requirements with pip.")
+        try:
+            result = subprocess.run(
+                command,
+                capture_output=True,
+                text=True,
+                timeout=RESOLUTION_TIMEOUT_SECONDS,
+                check=False,
+            )
+        except subprocess.TimeoutExpired as error:
+            raise DependencyResolutionTimeout(
+                "Dependency resolution exceeded the 5-minute time limit."
+            ) from error
+        except OSError as error:
+            raise DependencyResolutionError(
+                "pip could not be started in the backend environment."
+            ) from error
 
         if result.returncode != 0:
-            raise RuntimeError(
-                "Dependency resolution failed:\n" + result.stderr
+            logger.warning("pip dependency resolution failed with exit code %s.", result.returncode)
+            raise DependencyResolutionError(
+                "Dependency resolution failed. Check package names, version constraints, and pip index configuration."
             )
 
-        with open(report_path, "r", encoding="utf-8") as file:
-            report = json.load(file)
+        try:
+            with open(report_path, "r", encoding="utf-8") as file:
+                report = json.load(file)
+        except (OSError, JSONDecodeError) as error:
+            raise DependencyResolutionError(
+                "pip completed without producing a valid dependency report."
+            ) from error
+
+    if not isinstance(report, dict) or not isinstance(report.get("install", []), list):
+        raise DependencyResolutionError("pip produced an invalid dependency report.")
 
     packages = {}
 
     for item in report.get("install", []):
-        metadata = item["metadata"]
-
-        name = canonicalize_name(metadata["name"])
-        version = str(Version(metadata["version"]))
+        try:
+            metadata = item["metadata"]
+            name = canonicalize_name(metadata["name"])
+            version = str(Version(metadata["version"]))
+        except (KeyError, TypeError, ValueError) as error:
+            raise DependencyResolutionError(
+                "pip returned package metadata that could not be interpreted."
+            ) from error
 
         packages[name] = {
             "name": name,

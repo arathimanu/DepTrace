@@ -1,35 +1,25 @@
+"""Manual PyPI connectivity smoke check; not run during test discovery."""
 
 import requests
 
-package_name = "flask"
 
-url = f"https://pypi.org/pypi/{package_name}/json"
+def main():
+    package_name = "flask"
+    response = requests.get(
+        f"https://pypi.org/pypi/{package_name}/json",
+        timeout=15,
+    )
+    response.raise_for_status()
+    data = response.json()
+    info = data["info"]
 
-response = requests.get(url, timeout=15)
-
-response.raise_for_status()
-
-data = response.json()
-
-info = data["info"]
-
-print("Package Name:", info["name"])
-print("Latest Version:", info["version"])
-print("Description:", info["summary"])
-
-print("\nAvailable Versions:")
-
-versions = data["releases"].keys()
-
-for version in list(versions)[-10:]:
-    print(version)
-
-print("\nDeclared Dependencies:")
-
-dependencies = info.get("requires_dist")
-
-if dependencies:
-    for dependency in dependencies:
+    print("Package Name:", info["name"])
+    print("Latest Version:", info["version"])
+    print("Description:", info.get("summary") or "Not available")
+    print("Declared Dependencies:")
+    for dependency in info.get("requires_dist") or []:
         print(dependency)
-else:
-    print("No dependency metadata available.")
+
+
+if __name__ == "__main__":
+    main()

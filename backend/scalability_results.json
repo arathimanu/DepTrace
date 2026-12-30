@@ -1,0 +1,51 @@
+{
+  "created_at_utc": "2026-12-29T18:32:56.055911+00:00",
+  "python_version": "3.12.6",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "cases": [
+    {
+      "requirements_file": "small.txt",
+      "resolution_seconds": 4.061,
+      "direct_dependencies": 2,
+      "transitive_dependencies": 10,
+      "resolved_packages": 12,
+      "dependency_relationships": 11,
+      "neo4j_write_transaction_rolled_back_seconds": 1.084
+    },
+    {
+      "requirements_file": "medium.txt",
+      "resolution_seconds": 10.503,
+      "direct_dependencies": 14,
+      "transitive_dependencies": 47,
+      "resolved_packages": 61,
+      "dependency_relationships": 80,
+      "neo4j_write_transaction_rolled_back_seconds": 0.31
+    },
+    {
+      "requirements_file": "large.txt",
+      "resolution_seconds": 33.827,
+      "direct_dependencies": 50,
+      "transitive_dependencies": 205,
+      "resolved_packages": 255,
+      "dependency_relationships": 478,
+      "neo4j_write_transaction_rolled_back_seconds": 0.591
+    }
+  ],
+  "api_response_times": [
+    {
+      "endpoint": "/health",
+      "status_code": 200,
+      "response_seconds": 0.081
+    },
+    {
+      "endpoint": "/scans",
+      "status_code": 200,
+      "response_seconds": 0.394
+    },
+    {
+      "endpoint": "/ecosystem/packages/popular?limit=20",
+      "status_code": 200,
+      "response_seconds": 0.143
+    }
+  ]
+}

@@ -1,27 +1,69 @@
 
 import os
-from pathlib import Path
+import logging
 from uuid import uuid4
 
-from dotenv import load_dotenv
-from neo4j import GraphDatabase
+from app.database.neo4j import driver
 from packaging.utils import canonicalize_name
 
+logger = logging.getLogger(__name__)
 
-BASE_DIR = Path(__file__).resolve().parents[3]
-load_dotenv(BASE_DIR / ".env")
+def _write_scan_transaction(
+    transaction,
+    project_id,
+    resolution_id,
+    project_name,
+    python_version,
+    platform,
+    package_records,
+    dependency_records,
+):
+    transaction.run("""
+        MERGE (p:Project {id: $project_id})
+        SET p.name = $project_name,
+            p.created_at = datetime()
 
-URI = os.getenv("NEO4J_URI")
-USERNAME = os.getenv("NEO4J_USERNAME")
-PASSWORD = os.getenv("NEO4J_PASSWORD")
+        CREATE (r:Resolution {
+            id: $resolution_id,
+            created_at: datetime(),
+            python_version: $python_version,
+            platform: $platform
+        })
 
-if not all([URI, USERNAME, PASSWORD]):
-    raise ValueError("Neo4j configuration missing from .env")
+        MERGE (p)-[:HAS_RESOLUTION]->(r)
+    """,
+        project_id=project_id,
+        project_name=project_name,
+        resolution_id=resolution_id,
+        python_version=python_version,
+        platform=platform,
+    ).consume()
 
-driver = GraphDatabase.driver(
-    URI,
-    auth=(USERNAME, PASSWORD)
-)
+    transaction.run("""
+        MATCH (r:Resolution {id: $resolution_id})
+        UNWIND $packages AS item
+        MERGE (p:Package {name: item.name})
+        MERGE (pv:PackageVersion {id: item.id})
+        SET pv.name = item.name,
+            pv.version = item.version
+        MERGE (p)-[:HAS_VERSION]->(pv)
+        MERGE (r)-[c:CONTAINS]->(pv)
+        SET c.direct = item.direct
+    """,
+        resolution_id=resolution_id,
+        packages=package_records,
+    ).consume()
+
+    transaction.run("""
+        UNWIND $dependencies AS item
+        MATCH (parent:PackageVersion {id: item.parent_id})
+        MATCH (child:PackageVersion {id: item.child_id})
+        MERGE (parent)-[r:RESOLVED_DEP {resolution_id: $resolution_id}]->(child)
+        SET r.requirement = item.requirement
+    """,
+        resolution_id=resolution_id,
+        dependencies=dependency_records,
+    ).consume()
 
 
 def save_scan(result, project_name="DepTrace Test Project"):
@@ -62,76 +104,23 @@ def save_scan(result, project_name="DepTrace Test Project"):
         })
 
     with driver.session() as session:
-
-        session.run("""
-            MERGE (p:Project {id: $project_id})
-            SET p.name = $project_name,
-                p.created_at = datetime()
-
-            CREATE (r:Resolution {
-                id: $resolution_id,
-                created_at: datetime(),
-                python_version: $python_version,
-                platform: $platform
-            })
-
-            MERGE (p)-[:HAS_RESOLUTION]->(r)
-        """,
-            project_id=project_id,
-            project_name=project_name,
-            resolution_id=resolution_id,
-            python_version=os.sys.version.split()[0],
-            platform=os.sys.platform
+        session.execute_write(
+            _write_scan_transaction,
+            project_id,
+            resolution_id,
+            project_name,
+            os.sys.version.split()[0],
+            os.sys.platform,
+            package_records,
+            dependency_records,
         )
 
-        session.run("""
-            MATCH (r:Resolution {id: $resolution_id})
-
-            UNWIND $packages AS item
-
-            MERGE (p:Package {name: item.name})
-
-            MERGE (pv:PackageVersion {id: item.id})
-
-            SET pv.name = item.name,
-                pv.version = item.version
-
-            MERGE (p)-[:HAS_VERSION]->(pv)
-
-            MERGE (r)-[c:CONTAINS]->(pv)
-
-            SET c.direct = item.direct
-        """,
-            resolution_id=resolution_id,
-            packages=package_records
-        )
-
-        session.run("""
-            UNWIND $dependencies AS item
-
-            MATCH (parent:PackageVersion {
-                id: item.parent_id
-            })
-
-            MATCH (child:PackageVersion {
-                id: item.child_id
-            })
-
-            MERGE (parent)-[r:RESOLVED_DEP {
-                resolution_id: $resolution_id
-            }]->(child)
-
-            SET r.requirement = item.requirement
-        """,
-            resolution_id=resolution_id,
-            dependencies=dependency_records
-        )
-
-    print("\nScan successfully saved to Neo4j!")
-    print("Project ID:", project_id)
-    print("Resolution ID:", resolution_id)
-    print("Packages saved:", len(package_records))
-    print("Dependency relationships saved:", len(dependency_records))
+    logger.info(
+        "Scan graph saved resolution=%s packages=%s relationships=%s",
+        resolution_id,
+        len(package_records),
+        len(dependency_records),
+    )
 
     return resolution_id
 
@@ -195,11 +184,15 @@ def get_resolution_graph(resolution_id):
     }
 
 
-def _scan_status(statuses):
-    recorded = {status for status in statuses if status}
-    if recorded and recorded == {"completed"}:
+def _scan_status(statuses, package_count=None):
+    completed = sum(status == "completed" for status in statuses)
+    failed = sum(status == "failed" for status in statuses)
+    total = package_count if package_count is not None else len(statuses)
+    if total > 0 and completed == total:
         return "Completed"
-    if "failed" in recorded or "completed" in recorded:
+    if total > 0 and failed == total:
+        return "Failed"
+    if completed or failed:
         return "Partial"
     return "Not recorded"
 
@@ -212,10 +205,13 @@ def get_scan_history():
             WITH p, r,
                  count(DISTINCT pv) AS package_count,
                  count(DISTINCT CASE WHEN c.direct THEN pv END) AS direct_count,
-                 collect(DISTINCT c.osv_query_status) AS statuses
+                 count(DISTINCT CASE WHEN c.osv_query_status = "completed" THEN pv END)
+                     AS completed_count,
+                 count(DISTINCT CASE WHEN c.osv_query_status = "failed" THEN pv END)
+                     AS failed_count
             OPTIONAL MATCH (r)-[:CONTAINS]->(vulnerable:PackageVersion)
                            <-[:AFFECTS]-(v:Vulnerability)
-            WITH p, r, package_count, direct_count, statuses,
+            WITH p, r, package_count, direct_count, completed_count, failed_count,
                  count(DISTINCT v) AS vulnerability_matches,
                  count(DISTINCT CASE WHEN v IS NOT NULL THEN vulnerable END)
                      AS vulnerable_packages
@@ -231,18 +227,60 @@ def get_scan_history():
                    vulnerability_matches,
                    vulnerable_packages,
                    count(DISTINCT d) AS dependency_relationships,
-                   statuses
+                   completed_count,
+                   failed_count
             ORDER BY scan_date DESC
         """)
 
         scans = []
         for record in result:
             item = record.data()
-            statuses = item.pop("statuses", [])
-            item["scan_status"] = _scan_status(statuses)
+            statuses = (
+                ["completed"] * item.pop("completed_count", 0)
+                + ["failed"] * item.pop("failed_count", 0)
+            )
+            item["scan_status"] = _scan_status(statuses, item["package_count"])
             scans.append(item)
 
     return scans
+
+
+def get_dashboard_summary():
+    with driver.session() as session:
+        total_scans = session.run("""
+            MATCH (:Project)-[:HAS_RESOLUTION]->(r:Resolution)
+            RETURN count(DISTINCT r.id) AS value
+        """).single()["value"]
+
+        packages_analysed = session.run("""
+            MATCH (r:Resolution)-[:CONTAINS]->(pv:PackageVersion)
+            WITH DISTINCT r.id AS resolution_id, pv.id AS package_version_id
+            RETURN count(*) AS value
+        """).single()["value"]
+
+        vulnerable_package_versions = session.run("""
+            MATCH (:Resolution)-[:CONTAINS]->(pv:PackageVersion)
+            MATCH (v:Vulnerability)-[:AFFECTS]->(pv)
+            WITH DISTINCT pv.id AS package_version_id
+            RETURN count(*) AS value
+        """).single()["value"]
+
+        vulnerability_matches = session.run("""
+            MATCH (r:Resolution)-[:CONTAINS]->(pv:PackageVersion)
+            MATCH (v:Vulnerability)-[:AFFECTS]->(pv)
+            WITH DISTINCT r.id AS resolution_id,
+                          pv.id AS package_version_id,
+                          v.id AS vulnerability_id
+            RETURN count(*) AS value
+        """).single()["value"]
+
+    return {
+        "total_scans": total_scans,
+        "packages_analysed": packages_analysed,
+        "package_count_definition": "Sum of distinct resolved package-version records per scan, across all scans.",
+        "vulnerable_packages": vulnerable_package_versions,
+        "vulnerability_matches": vulnerability_matches,
+    }
 
 
 def get_scan(resolution_id):
@@ -328,6 +366,13 @@ def get_scan(resolution_id):
 def get_dependency_impact(resolution_id):
 
     with driver.session() as session:
+
+        resolution = session.run("""
+            MATCH (r:Resolution {id: $resolution_id})
+            RETURN r.id AS id
+        """, resolution_id=resolution_id).single()
+        if resolution is None:
+            raise ValueError("Scan not found. Check the resolution ID.")
 
         result = session.run("""
             MATCH (r:Resolution {id: $resolution_id})

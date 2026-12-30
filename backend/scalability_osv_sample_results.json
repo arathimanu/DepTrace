@@ -1,0 +1,22 @@
+{
+  "created_at_utc": "2026-12-29T18:34:20.087176+00:00",
+  "python_version": "3.12.6",
+  "platform": "Windows-11-10.0.26300-SP0",
+  "cases": [
+    {
+      "requirements_file": "small.txt",
+      "resolution_seconds": 3.172,
+      "direct_dependencies": 2,
+      "transitive_dependencies": 10,
+      "resolved_packages": 12,
+      "dependency_relationships": 11,
+      "osv_sample": {
+        "sample_size": 10,
+        "completed": 10,
+        "failed": 0,
+        "seconds": 21.928,
+        "average_seconds_per_query": 2.193
+      }
+    }
+  ]
+}

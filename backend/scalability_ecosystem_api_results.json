@@ -1,0 +1,21 @@
+{
+  "verification": "Live local FastAPI process backed by the expanded Neo4j graph.",
+  "final_graph": {
+    "packages": 8541,
+    "requires_relationships": 55274
+  },
+  "endpoints": [
+    {"endpoint": "GET /health", "status": 200, "response_seconds": 0.088},
+    {"endpoint": "GET /scans", "status": 200, "response_seconds": 0.018, "scan_rows": 7},
+    {"endpoint": "GET /dashboard/summary", "status": 200, "response_seconds": 0.271, "total_scans": 7, "packages_analysed": 73, "vulnerable_packages": 2, "vulnerability_matches": 26},
+    {"endpoint": "GET /ecosystem/packages/popular?limit=20", "status": 200, "response_seconds": 0.398, "rows": 20},
+    {"endpoint": "GET /ecosystem/packages/search?q=requests&limit=25", "status": 200, "response_seconds": 0.029, "rows": 19, "fields": ["name", "latest_version"]},
+    {"endpoint": "GET /ecosystem/packages/requests/dependants?max_depth=5", "status": 200, "response_seconds": 0.643, "total_dependants": 4697, "depth_counts": [629, 2358, 1042, 576, 92]},
+    {"endpoint": "GET /ecosystem/packages/requests/network?max_depth=2&max_nodes=250", "status": 200, "response_seconds": 0.136, "nodes": 250, "edges": 504, "truncated": true}
+  ],
+  "additional_search_checks": [
+    {"query": "flask", "status": 200, "rows": 21},
+    {"query": "deptrace-package-that-does-not-exist-2026", "status": 200, "rows": 0},
+    {"query": "", "status": 200, "rows": 0}
+  ]
+}
